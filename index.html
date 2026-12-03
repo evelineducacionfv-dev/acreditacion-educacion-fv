@@ -45,16 +45,6 @@
     .header h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
     .header p { margin: 4px 0 0; font-size: 0.82rem; opacity: 0.9; }
     .body { padding: 20px; text-align: center; }
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 4px solid #dbeafe;
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      margin: 0 auto 14px;
-      animation: girar 0.85s linear infinite;
-    }
-    @keyframes girar { to { transform: rotate(360deg); } }
     .title { font-size: 1.05rem; font-weight: 700; margin: 0 0 6px; }
     .desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 14px; line-height: 1.45; }
     .act-pill {
@@ -84,6 +74,19 @@
     .btn-primary:active { background: var(--primary-hover); }
     .btn-secondary { background: #e2e8f0; color: #1e293b; font-size: 0.9rem; padding: 12px 14px; }
     .msg { font-size: 0.82rem; color: #15803d; font-weight: 600; margin-top: 10px; min-height: 20px; }
+    .link-box {
+      margin-top: 8px;
+      display: none;
+    }
+    .link-input {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--text);
+    }
     .tip {
       margin-top: 14px;
       padding: 10px 12px;
@@ -104,18 +107,22 @@
       <p>Florencio Varela · Autoacreditación de Asistentes</p>
     </div>
     <div class="body">
-      <div class="spinner" id="spinner"></div>
-      <h2 class="title" id="estadoTitulo">Abriendo formulario de acreditación...</h2>
-      <p class="desc" id="estadoDesc">Si no se abre en unos segundos, usá los botones de abajo.</p>
+      <h2 class="title" id="estadoTitulo">Acreditación de asistencia</h2>
+      <p class="desc" id="estadoDesc">Tocá el botón para abrir el formulario en una pestaña nueva. Si Chrome muestra error, copiá el enlace y pegalo en otro navegador.</p>
       <div class="act-pill" id="pillActividad" style="display:none;"></div>
 
-      <a id="btnAbrir" class="btn btn-primary" href="#">Abrir formulario</a>
+      <a id="btnAbrir" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">Abrir formulario en pestaña nueva</a>
       <button type="button" class="btn btn-secondary" onclick="copiarEnlace()">Copiar enlace</button>
       <div class="msg" id="mensajeCopia"></div>
 
+      <div class="link-box" id="cajaEnlace">
+        <input type="text" id="campoEnlace" class="link-input" readonly onclick="this.select()">
+      </div>
+
       <div class="tip">
-        <strong>¿Te aparece un error al abrir en Chrome?</strong><br>
-        Tocá <em>Copiar enlace</em> y pegalo en otro navegador de tu celular (como Samsung Internet o Edge) o en una pestaña de incógnito.
+        <strong>¿Chrome da error al abrir?</strong><br>
+        1. Tocá <em>Copiar enlace</em>.<br>
+        2. Abrí <em>Samsung Internet</em> (o una pestaña de incógnito) y pegá el enlace en la barra de direcciones.
       </div>
     </div>
   </div>
@@ -132,6 +139,7 @@
 
     const btnAbrir = document.getElementById("btnAbrir");
     btnAbrir.href = destino;
+    document.getElementById("campoEnlace").value = destino;
 
     if (act) {
       const pill = document.getElementById("pillActividad");
@@ -139,42 +147,35 @@
       pill.style.display = "inline-block";
     }
 
-    // Intento de redirección automática tras breve pausa visual
-    setTimeout(() => {
-      try {
-        window.location.replace(destino);
-      } catch (e) {
-        window.location.href = destino;
-      }
-    }, 800);
-
-    // Si el navegador detiene la redirección o vuelve atrás, ocultar el spinner
-    setTimeout(() => {
-      document.getElementById("spinner").style.display = "none";
-      document.getElementById("estadoTitulo").textContent = "Acreditación de asistencia";
-      document.getElementById("estadoDesc").textContent = "Tocá el botón azul para ingresar o copiá el enlace para abrirlo en otro navegador.";
-    }, 2800);
-
     function copiarEnlace() {
       const msg = document.getElementById("mensajeCopia");
+      const caja = document.getElementById("cajaEnlace");
+      const campo = document.getElementById("campoEnlace");
+      caja.style.display = "block";
+      campo.value = destino;
+      campo.focus();
+      campo.select();
+      campo.setSelectionRange(0, destino.length);
+
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(destino).then(() => {
-          msg.textContent = "✔ Enlace copiado. Pegalo en tu navegador.";
-        }).catch(() => copiarFallback(destino, msg));
+          msg.textContent = "✔ Enlace copiado. Pegalo en otro navegador o incógnito.";
+        }).catch(() => {
+          try {
+            document.execCommand("copy");
+            msg.textContent = "✔ Enlace seleccionado/copiado. Pegalo en tu navegador.";
+          } catch (e) {
+            msg.textContent = "Mantené presionado el enlace de abajo para copiarlo.";
+          }
+        });
       } else {
-        copiarFallback(destino, msg);
+        try {
+          document.execCommand("copy");
+          msg.textContent = "✔ Enlace copiado. Pegalo en otro navegador o incógnito.";
+        } catch (e) {
+          msg.textContent = "Mantené presionado el enlace de abajo para copiarlo.";
+        }
       }
-    }
-
-    function copiarFallback(texto, msg) {
-      const input = document.createElement("input");
-      input.value = texto;
-      document.body.appendChild(input);
-      input.select();
-      input.setSelectionRange(0, 99999);
-      document.execCommand("copy");
-      document.body.removeChild(input);
-      msg.textContent = "✔ Enlace copiado. Pegalo en tu navegador.";
     }
   </script>
 </body>
